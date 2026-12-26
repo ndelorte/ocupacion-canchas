@@ -60,7 +60,7 @@ def rango_de_plata(filas: list[dict], archivo: Path, nota: str) -> None:
     minimo, maximo = ([f[c] / 1e6 for f in filas] for c in ("valor_min", "valor_max"))
     figura, eje = plt.subplots(figsize=(10, 5.4))
     eje.barh(y, techo, color=GRIS, height=0.55, label="Techo: todo lo vacío a precio de lista")
-    eje.hlines(y, minimo, maximo, color=AZUL, linewidth=5, label="Recuperable: del mínimo al máximo")
+    eje.hlines(y, minimo, maximo, color=AZUL, linewidth=5, label="Recuperable: del extremo bajo al alto")
     for i, (bajo, alto, tope) in enumerate(zip(minimo, maximo, techo, strict=True)):
         eje.text(tope + 0.25, i, f"{coma(bajo)} a {coma(alto)}  de  {coma(tope)}", va="center", fontsize=10)
     eje.set_yticks(list(y), [f"{f['dia']}, {f['franja'][0].lower()}{f['franja'][1:]}" for f in filas])
@@ -87,12 +87,15 @@ def equilibrio(filas: list[dict], archivo: Path, nota: str) -> None:
         eje.plot(pierde / gana, 0, "o", color=DESCUENTOS.get(d, AZUL), markersize=9, markeredgecolor="white")
         eje.text(tope * 1.01, tope * gana - pierde, f"{d * 100:.0f} % de descuento", va="center")
         eje.annotate(
-            f"{coma(f['horas_para_empatar'])} h", (pierde / gana, 0), (6, -16), textcoords="offset points", fontsize=10
-        )
-    buena = filas[0]["horas_max"]
+            f"{coma(f['horas_para_empatar'])} h", (pierde / gana, 0), (-6, 8),
+            textcoords="offset points", ha="right", fontsize=10,
+        )  # fmt: skip
+    buena = filas[0]["horas_max_sin_canceladas"]
     eje.axvline(buena, color=TINTA_2, linewidth=1, linestyle=(0, (4, 3)))
-    arriba = eje.get_ylim()[1]
-    eje.text(buena - tope * 0.01, arriba, f"Máximo recuperable: +{coma(buena)} h", color=TINTA_2, va="top", ha="right")
+    eje.text(
+        buena + tope * 0.01, eje.get_ylim()[0], f"Falta para la semana buena, sin contar lo cancelado: {coma(buena)} h",
+        color=TINTA_2, va="bottom", fontsize=10,
+    )  # fmt: skip
     eje.set_xlim(0, tope)
     eje.yaxis.grid(True, color=GRILLA, linewidth=0.8)
     eje.set_axisbelow(True)

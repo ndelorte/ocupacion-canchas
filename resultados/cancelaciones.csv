@@ -1,4 +1,4 @@
-aviso,horas_canceladas,horas_revendidas,porcentaje_revendido,horas_perdidas,valor_perdido
-1. Menos de 24 h,453.0,84.5,18.7,368.5,4117000
-2. De 24 a 72 h,330.0,119.0,36.1,211.0,2282000
-3. 72 h o más,179.5,92.0,51.3,87.5,937000
+aviso,horas_canceladas,horas_revendidas,horas_perdidas,porcentaje_revendido,valor_perdido,horas_si_avisan_antes,valor_si_avisan_antes
+1. Menos de 24 h,453.0,84.5,368.5,18.7,4117000,78.9,880988
+2. De 24 a 72 h,330.0,119.0,211.0,36.1,2282000,50.1,542234
+3. 72 h o más,179.5,92.0,87.5,51.3,937000,,

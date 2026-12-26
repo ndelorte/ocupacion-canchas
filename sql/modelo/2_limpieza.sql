@@ -1,8 +1,11 @@
 -- De los CSV (todo texto) a turnos con tipos correctos. Lo que no se puede usar no se borra:
 -- queda en turnos_revisados con el motivo del descarte.
 
-create or replace macro a_minutos(hora) as
-hour(try_strptime(trim(hora), '%H:%M')) * 60 + minute(try_strptime(trim(hora), '%H:%M'));
+-- Acepta 18:30 y 18:30:00.
+create or replace macro a_hora(texto) as
+coalesce(try_strptime(trim(texto), '%H:%M'), try_strptime(trim(texto), '%H:%M:%S'));
+
+create or replace macro a_minutos(texto) as hour(a_hora(texto)) * 60 + minute(a_hora(texto));
 
 create or replace table canchas as
 select numero::integer as cancha from canchas_csv;
@@ -39,7 +42,7 @@ select
     cancha::integer as cancha, -- vacía = todas las canchas
     a_minutos(desde) as desde_min,
     a_minutos(hasta) as hasta_min,
-    motivo
+    lower(trim(motivo)) as motivo
 from cierres_csv;
 
 create or replace table turnos_revisados as
@@ -58,7 +61,10 @@ with normalizados as (
         lower(trim(estado)) as estado,
         -- Pesos enteros: «$ 14.000» pasa a 14000
         try_cast(regexp_replace(precio, '[^0-9]', '', 'g') as integer) as precio_cargado,
-        try_strptime(trim(cancelado_el), '%Y-%m-%d %H:%M') as cancelado_el,
+        coalesce(
+            try_strptime(trim(cancelado_el), '%Y-%m-%d %H:%M'),
+            try_strptime(trim(cancelado_el), '%Y-%m-%d %H:%M:%S')
+        ) as cancelado_el,
         lower(trim(motivo_cancelacion)) as motivo_cancelacion
     from turnos_csv
 ),
@@ -66,8 +72,12 @@ with normalizados as (
 numerados as (
     select
         *,
-        -- Si un id se repite, queda el renglón que registra la cancelación más nueva.
-        row_number() over (partition by id order by cancelado_el desc nulls last, estado asc) as repeticion
+        -- Si un id se repite, queda la cancelación más nueva; si no hay fecha, cualquier renglón
+        -- que no esté confirmado.
+        row_number() over (
+            partition by id
+            order by cancelado_el desc nulls last, coalesce(estado, '') = 'confirmado' asc
+        ) as repeticion
     from normalizados
 )
 

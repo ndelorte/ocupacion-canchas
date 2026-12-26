@@ -1,3 +1,5 @@
+import pytest
+
 from ocupacion.analisis import preparar
 
 LUNES = "2026-01-05"
@@ -30,7 +32,6 @@ def test_cada_descarte_tiene_su_motivo(club):
         "fuera del período": con(id="C", fecha="2062-01-05"),
         "cancha inexistente": con(id="D", cancha=9),
         "hora ilegible": con(id="E", desde="tarde"),
-        "horario inválido": con(id="F", desde="17:10", hasta="18:10"),
         "fuera del horario del club": con(id="G", desde="16:00"),
         "tipo desconocido": con(id="H", tipo=""),
         "estado desconocido": con(id="I", estado=""),
@@ -57,13 +58,77 @@ def test_dos_turnos_en_la_misma_cancha_se_cuentan_una_vez(club):
     assert problemas(consulta) == {"contado una vez: medias horas con dos turnos confirmados": 1}
 
 
-def test_si_un_id_se_repite_vale_el_que_registra_la_cancelacion(club):
+@pytest.mark.parametrize(("desde", "hasta"), [("17:10", "18:00"), ("17:00", "18:10"), ("18:00", "17:00")])
+def test_horario_invalido(club, desde, hasta):
+    consulta = club([("A", LUNES, 1, desde, hasta, "dia", "confirmado", 1000)])
+    assert problemas(consulta) == {"descartado: horario inválido": 1}
+
+
+def test_un_turno_que_termina_despues_del_cierre_se_descarta(club):
+    consulta = club([("A", LUNES, 1, "19:30", "20:30", "dia", "confirmado", 1000)])
+    assert problemas(consulta) == {"descartado: fuera del horario del club": 1}
+
+
+def test_el_torneo_le_gana_al_turno_que_lo_pisa(club):
     consulta = club([
         ("A", LUNES, 1, "17:00", "18:00", "dia", "confirmado", 1000),
-        ("A", LUNES, 1, "17:00", "18:00", "dia", "cancelado", 1000, "2026-01-05 10:00", "cliente"),
+        ("B", LUNES, 1, "17:00", "18:00", "torneo", "confirmado", 0),
     ])  # fmt: skip
     assert consulta("resumen")[0]["ingreso"] == 0
+    assert consulta("resumen")[0]["horas_disponibles"] == 2
+
+
+@pytest.mark.parametrize(
+    ("estado", "cancelado_el"), [("cancelado", "2026-01-05 10:00"), ("cancelado", ""), ("liberado", "")]
+)
+@pytest.mark.parametrize("al_reves", [False, True])
+def test_si_un_id_se_repite_vale_el_que_registra_la_cancelacion(club, estado, cancelado_el, al_reves):
+    turno = ("A", LUNES, 1, "17:00", "18:00", "dia")
+    renglones = [(*turno, "confirmado", 1000), (*turno, estado, 1000, cancelado_el, "cliente")]
+    consulta = club(renglones[::-1] if al_reves else renglones)
+    assert consulta("resumen")[0]["ingreso"] == 0
     assert consulta("resumen")[0]["valor_min"] == 1000
+
+
+def test_lo_corregido_queda_anotado(club):
+    consulta = club(
+        [
+            ("A", LUNES, 1, "17:00", "18:00", "dia", "confirmado", ""),
+            ("B", LUNES, 1, "18:00", "19:00", "dia", "confirmado", 6001),  # más de 3 veces $ 2.000
+            ("C", LUNES, 1, "19:00", "20:00", "dia", "confirmado", 6000),  # justo 3 veces: se acepta
+            ("D", LUNES, 2, "17:00", "18:00", "dia", "confirmado", 1000),  # llovió y nadie lo canceló
+        ],
+        cierres=[(LUNES, 2, "17:00", "18:00", " Lluvia")],
+        canchas=(1, 2),
+    )
+    assert problemas(consulta) == {
+        "corregido: precio vacío o con error de tipeo": 2,
+        "no contado: turnos confirmados en horas de lluvia": 1,
+    }
+    assert consulta("resumen")[0]["ingreso"] == 1000 + 2000 + 6000
+
+
+def test_horas_con_segundos(club):
+    consulta = club(
+        [("A", LUNES, 1, "17:00:00", "18:00:00", "dia", "cancelado", 1000, "2026-01-05 10:00:00", "")],
+        cierres=[(LUNES, "", "19:00:00", "20:00:00", "lluvia")],
+    )
+    assert [(f["aviso"][:1], f["horas_perdidas"]) for f in consulta("cancelaciones")] == [("1", 1)]
+    assert consulta("resumen")[0]["horas_disponibles"] == 2
+
+
+@pytest.mark.parametrize(
+    ("cambio", "mensaje"),
+    [
+        ({"cierra": "24:00"}, "horarios.csv"),
+        ({"cierra": "00:00"}, "horarios.csv"),
+        ({"cierres": [(LUNES, "", "tarde", "20:00", "lluvia")]}, "cierres.csv"),
+        ({"meses_con_luz": range(2, 13)}, "luz.csv.*mes 1"),
+    ],
+)
+def test_un_error_en_los_datos_del_club_corta_con_un_mensaje(club, cambio, mensaje):
+    with pytest.raises(ValueError, match=mensaje):
+        club([], **cambio)
 
 
 def test_ningun_renglon_desaparece(club, tmp_path):

@@ -9,9 +9,13 @@ from pathlib import Path
 
 from .analisis import consultar_todo, guardar, preparar
 from .generador import generar
-from .graficos import equilibrio, mapa_ocupacion, rango_de_plata
+from .graficos import coma, equilibrio, mapa_ocupacion, rango_de_plata
 
 RAIZ = Path(__file__).resolve().parents[1]
+
+
+def pesos(monto: int) -> str:
+    return f"$ {monto:,}".replace(",", ".")
 
 
 def main() -> None:
@@ -34,16 +38,21 @@ def main() -> None:
     nota = f"Datos de {args.datos}." if args.datos else "Datos sintéticos: los patrones los puso el generador."
     mapa_ocupacion(tablas["ocupacion_por_hora"], salida / "ocupacion.png", nota)
     rango_de_plata(tablas["valor_por_franja"], salida / "rango.png", nota)
-    # La franja más vacía de lunes a viernes: la de más horas por semana para probar un descuento.
-    floja = min(tablas["valor_por_franja"], key=lambda f: (f["dia"] != "Lunes a viernes", f["ocupacion"]))
-    de_la_franja = [f for f in tablas["descuento"] if (f["dia"], f["franja"]) == (floja["dia"], floja["franja"])]
-    equilibrio(de_la_franja, salida / "descuento.png", f"{nota} Supone que nadie se muda desde otro horario.")
+    # El descuento se dibuja para la franja con más horas vacías, si ya tiene turnos que pagan.
+    franja = max(tablas["valor_por_franja"], key=lambda f: f["horas_vacias"])
+    filas = [f for f in tablas["descuento"] if (f["dia"], f["franja"]) == (franja["dia"], franja["franja"])]
+    if filas[0]["ingreso_semanal"] and filas[0]["horas_vacias"]:
+        equilibrio(filas, salida / "descuento.png", f"{nota} Supone que nadie se muda desde otro horario.")
+    else:
+        print("Sin gráfico de descuento: la franja con más horas vacías no tiene turnos que paguen")
 
     r = tablas["resumen"][0]
-    print(f"Ocupación: {r['ocupacion']} % de {r['horas_disponibles']:.0f} horas disponibles")
-    print(f"Ingreso por alquiler: $ {r['ingreso']:,}")
-    print(f"Vacío a precio de lista (techo teórico): $ {r['valor_techo']:,}")
-    print(f"Recuperable: entre $ {r['valor_min']:,} y $ {r['valor_max']:,}")
+    print(f"Ocupación: {coma(r['ocupacion'])} % de {r['horas_disponibles']:.0f} horas disponibles")
+    print(f"Ingreso por alquiler: {pesos(r['ingreso'])}")
+    print(f"Vacío a precio de lista (techo teórico): {pesos(r['valor_techo'])}")
+    print(f"Recuperable: entre {pesos(r['valor_min'])} y {pesos(r['valor_max'])}")
+    descartados = sum(f["cantidad"] for f in tablas["calidad"] if f["problema"].startswith("descartado"))
+    print(f"Renglones de turnos descartados: {descartados} (motivos en calidad.csv)")
     print(f"Tablas y gráficos en {salida}/")
 
 

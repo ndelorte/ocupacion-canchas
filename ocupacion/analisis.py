@@ -17,6 +17,9 @@ def preparar(datos: Path) -> duckdb.DuckDBPyConnection:
         con.read_csv(str(datos / f"{nombre}.csv"), header=True, all_varchar=True).to_table(f"{nombre}_csv")
     for archivo in sorted((SQL / "modelo").glob("*.sql")):
         con.execute(archivo.read_text(encoding="utf-8"))
+    problemas = con.execute((SQL / "control.sql").read_text(encoding="utf-8")).fetchall()
+    if problemas:
+        raise ValueError("Hay que corregir los datos del club:\n" + "\n".join(f"- {p}" for (p,) in problemas))
     return con
 
 

@@ -29,6 +29,7 @@ def test_cada_media_hora_tiene_un_solo_estado(club):
         canchas=(1, 2),
     )
     estados = por(consulta("horas_por_estado"), "estado")
+    assert estados["ocupado"]["porcentaje_del_total"] == 41.7  # 2,5 de 6
     assert {e: f["horas"] for e, f in estados.items()} == {
         "ocupado": 2.5, "cancelado sin reventa": 1, "sin reserva": 0.5, "mantenimiento": 1, "torneo": 1,
     }  # fmt: skip
@@ -85,15 +86,19 @@ def test_rango_recuperable_sin_contar_dos_veces_lo_cancelado(club):
 
 
 def test_punto_de_equilibrio_del_descuento(club):
-    """Dos lunes de 12 a 15, una cancha, $ 2.000 de ingreso por semana (2 h) y 1 h vacía.
+    """Dos lunes de 12 a 15, una cancha: $ 2.000 de ingreso por semana (2 h).
 
-    Con 20 % se pierden $ 400 y cada hora nueva deja $ 800: empata con 0,5 h (la mitad de lo vacío).
+    Con 20 % se pierden $ 400 y cada hora nueva deja $ 800: empata con 0,5 h.
     Si 30 % se mudó de otro horario, cada hora deja $ 500: empata con 0,8 h.
+    La primera semana juegan 1 h y la segunda 3 h: percentil 75 = 5/6 de 3 h = 2,5 h.
+    A la primera le faltan 1,5 h, una de ellas cancelada; a la segunda, nada. Por semana: 0,75 h
+    en total y 0,25 h sin contar lo cancelado.
     """
     consulta = club(
         [
-            ("A", "2026-01-05", 1, "12:00", "14:00", "dia", "confirmado", 2000),
-            ("B", "2026-01-12", 1, "12:00", "14:00", "fijo", "confirmado", 2000),
+            ("A", "2026-01-05", 1, "12:00", "13:00", "dia", "confirmado", 1000),
+            ("B", "2026-01-05", 1, "13:00", "14:00", "dia", "cancelado", 1000, "2026-01-05 09:00", ""),
+            ("C", "2026-01-12", 1, "12:00", "15:00", "fijo", "confirmado", 3000),
         ],
         abre="12:00", cierra="15:00", hasta="2026-01-18",
     )  # fmt: skip
@@ -103,6 +108,45 @@ def test_punto_de_equilibrio_del_descuento(club):
     assert filas[0.2, 0]["horas_para_empatar"] == 0.5
     assert filas[0.2, 0]["porcentaje_de_lo_vacio"] == 50
     assert filas[0.2, 0.3]["horas_para_empatar"] == 0.8
+    assert filas[0.2, 0]["horas_max"] == 0.8  # 0,75 redondeado
+    assert filas[0.2, 0]["horas_max_sin_canceladas"] in (0.2, 0.3)  # 0,25: el redondeo puede caer a cualquier lado
+
+
+def test_la_hora_nueva_se_valua_a_la_tarifa_de_lo_que_esta_vacio(club):
+    """De 17 a 18 (sin luz) está ocupado y de 18 a 20 (con luz), vacío: la noche vale $ 2.000."""
+    consulta = club([("A", LUNES, 1, "18:00", "19:00", "dia", "confirmado", 2000)], abre="17:00")
+    tarifas = {f["franja"][:5]: f["tarifa"] for f in consulta("descuento")}
+    assert tarifas == {"Tarde": 1000, "Noche": 2000}
+
+
+def test_semana_buena_valua_lo_que_falta_a_la_tarifa_de_lo_vacio(club):
+    """Dos semanas de 18 a 20, con luz: 0 y 1 h jugadas. El percentil 75 es 0,75 h: le faltan a la primera."""
+    consulta = club(
+        [("A", "2026-01-12", 1, "18:00", "19:00", "dia", "confirmado", 2000)],
+        abre="18:00", cierra="20:00", hasta="2026-01-18",
+    )  # fmt: skip
+    (franja,) = consulta("valor_por_franja")
+    assert franja["valor_max"] == 1500  # 0,75 h a $ 2.000
+    resumen = consulta("resumen")[0]
+    assert (resumen["horas_vacias"], resumen["horas_min"], resumen["valor_max"]) == (3, 0, 1500)
+
+
+def test_sabado_y_domingo_van_a_su_propio_grupo(club):
+    """Una cancha de 17 a 18, de lunes a domingo. Se juega el sábado entero y media franja del viernes."""
+    consulta = club(
+        [
+            ("A", "2026-01-09", 1, "17:00", "18:00", "dia", "confirmado", 1000),
+            ("B", "2026-01-10", 1, "17:00", "18:00", "dia", "confirmado", 1000),
+        ],
+        cierra="18:00", hasta="2026-01-11", dias=range(1, 8),
+    )  # fmt: skip
+    filas = [(f["dia"], f["horas_disponibles"], f["ocupacion"]) for f in consulta("valor_por_franja")]
+    assert filas == [("Lunes a viernes", 5, 20), ("Sábado", 1, 100), ("Domingo", 1, 0)]
+
+
+def test_una_franja_sin_turnos_que_paguen_no_rompe_el_descuento(club):
+    consulta = club([], hasta="2026-01-05")
+    assert all(f["ingreso_semanal"] == 0 and f["horas_para_empatar"] == 0 for f in consulta("descuento"))
 
 
 def test_las_clases_no_reciben_el_descuento(club):
@@ -114,24 +158,38 @@ def test_las_clases_no_reciben_el_descuento(club):
 
 
 def test_cancelaciones_segun_el_aviso(club):
+    """Una cancha de 9 a 17: cada turno ocupa una hora sin luz ($ 1.000)."""
+
+    def cancelado(id_, hora, cuando, motivo="cliente"):
+        return (id_, LUNES, 1, f"{hora:02d}:00", f"{hora + 1:02d}:00", "dia", "cancelado", 1000, cuando, motivo)
+
+    def tomado(id_, hora, tipo="dia"):
+        return (id_, LUNES, 1, f"{hora:02d}:00", f"{hora + 1:02d}:00", tipo, "confirmado", 1000)
+
     consulta = club(
         [
-            # 7 h antes y nadie la tomó: 1 h perdida.
-            ("A", LUNES, 1, "17:00", "18:00", "dia", "cancelado", 1000, "2026-01-05 10:00", "cliente"),
-            # 25 h antes y se revendió.
-            ("B", LUNES, 1, "18:00", "19:00", "fijo", "liberado", 2000, "2026-01-04 17:00", "cliente"),
-            ("C", LUNES, 1, "18:00", "19:00", "dia", "confirmado", 2000),
-            # Exactamente 72 h antes: cae en «72 h o más». Se cancela dos veces y vale la última.
-            ("D", LUNES, 1, "19:00", "20:00", "dia", "cancelado", 2000, "2026-01-01 19:00", "cliente"),
-            ("E", LUNES, 1, "19:00", "20:00", "dia", "cancelado", 2000, "2026-01-02 19:00", "cliente"),
-            # Por lluvia: no es una decisión del cliente.
-            ("F", LUNES, 2, "17:00", "18:00", "dia", "cancelado", 1000, "2026-01-05 16:00", "lluvia"),
+            cancelado("A", 9, "2026-01-04 10:00"),  # 23 h antes: menos de 24
+            cancelado("B", 10, "2026-01-04 10:00"),  # 24 h justas: tramo siguiente
+            tomado("C", 10),  # y se revendió
+            cancelado("D", 11, "2025-12-30 11:00"),  # se canceló 6 días antes...
+            cancelado("E", 11, "2026-01-05 10:00"),  # ...se volvió a tomar y se canceló 1 h antes: vale la última
+            cancelado("F", 12, "2026-01-02 12:00"),  # 72 h justas
+            cancelado("G", 13, "", ""),  # sin fecha ni motivo: igual cuenta
+            cancelado("H", 14, "2026-01-05 13:00", "Lluvia"),  # no es una decisión del cliente
+            cancelado("I", 15, "2026-01-05 10:00"),
+            tomado("J", 15, "torneo"),  # la hora la usó un torneo: no se perdió
         ],
-        canchas=(1, 2),
-    )
-    filas = [(f["aviso"], f["horas_canceladas"], f["horas_revendidas"], f["valor_perdido"]) for f in
-             consulta("cancelaciones")]  # fmt: skip
-    assert filas == [("1. Menos de 24 h", 1, 0, 1000), ("2. De 24 a 72 h", 1, 1, 0), ("3. 72 h o más", 1, 0, 2000)]
+        abre="09:00", cierra="17:00",
+    )  # fmt: skip
+    filas = [
+        (f["aviso"][:1], f["horas_canceladas"], f["horas_revendidas"], f["porcentaje_revendido"], f["valor_perdido"])
+        for f in consulta("cancelaciones")
+    ]
+    assert filas == [("1", 2, 0, 0, 2000), ("2", 1, 1, 100, 0), ("3", 1, 0, 0, 1000), ("4", 1, 0, 0, 1000)]
+    # Si las 2 h del primer tramo se revendieran como las del segundo (100 %), se recuperan 2 h.
+    primero, segundo, tercero, sin_fecha = consulta("cancelaciones")
+    assert (primero["horas_si_avisan_antes"], primero["valor_si_avisan_antes"]) == (2, 2000)
+    assert tercero["horas_si_avisan_antes"] is None and sin_fecha["horas_si_avisan_antes"] is None
 
 
 @pytest.mark.parametrize(

@@ -79,13 +79,14 @@ from con_lista;
 -- Cada bloque termina en un solo estado, en este orden de prioridad.
 create or replace table bloques as
 with confirmados as (
-    -- Si dos turnos confirmados se pisan, la cancha se cuenta una vez: queda el de id menor.
+    -- Si dos turnos confirmados se pisan, la cancha se cuenta una vez: queda el torneo y, si no
+    -- hay torneo, el de id menor.
     select
         fecha,
         cancha,
         minuto,
-        arg_min(tipo, id) as tipo,
-        arg_min(ingreso, id) as ingreso
+        arg_min(tipo, (tipo != 'torneo', id)) as tipo,
+        arg_min(ingreso, (tipo != 'torneo', id)) as ingreso
     from turno_bloques
     where estado = 'confirmado'
     group by fecha, cancha, minuto

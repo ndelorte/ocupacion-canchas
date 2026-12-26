@@ -4,7 +4,7 @@ Análisis en SQL (DuckDB) de un año de turnos de un club de tenis de ejemplo: q
 
 > **Los datos son sintéticos.** Los turnos los inventa un generador y los precios son de ejemplo. Los patrones (mediodía flojo, noche llena, cuánto se cancela) los puse yo, a partir de mi experiencia como dueño de un club: **no son un hallazgo**. Lo que muestra este proyecto es el método, que serviría igual con una exportación real.
 
-**Resultado para el club de ejemplo:** las canchas se ocupan el 53,6 % de las horas disponibles. Todo lo vacío, a precio de lista, suma $ 93,8 millones en el año, pero ese número no sirve para decidir: con los supuestos de este análisis, lo recuperable está **entre $ 7,3 y $ 14,5 millones**, del 6,7 % al 13,3 % de lo que hoy ingresa por alquiler.
+**Resultado para el club de ejemplo:** las canchas se ocupan el 53,6 % de las horas disponibles. Todo lo vacío, a precio de lista, suma $ 93,8 millones en el año, pero ese número no sirve para decidir. Con los supuestos de este análisis, lo que se podría recuperar está **entre $ 7,3 y $ 14,5 millones**, del 6,7 % al 13,3 % de lo que hoy ingresa por alquiler, y no es plata asegurada: los dos extremos son optimistas.
 
 ![Valor de las horas vacías por franja](resultados/rango.png)
 
@@ -12,27 +12,27 @@ Análisis en SQL (DuckDB) de un año de turnos de un club de tenis de ejemplo: q
 
 ![Ocupación por día y hora](resultados/ocupacion.png)
 
-De lunes a viernes el mediodía (12 a 15) tiene 28,9 % de ocupación y la noche, 72,7 %. El análisis encuentra lo que el generador puso; con datos reales, este mapa sería la primera respuesta.
+Las franjas más vacías son domingo desde las 18 (27,0 % de ocupación) y el mediodía de lunes a viernes, de 12 a 15 (28,9 %). La más llena de lunes a viernes es la noche, con 72,7 %. El mediodía de semana pesa mucho más: deja 40 horas vacías por semana, contra 5,5 del domingo desde las 18. El análisis encuentra lo que el generador puso; con datos reales, este mapa sería la primera respuesta.
 
 ## Cuánta plata representan
 
 | | Horas | Valor en el año | Qué significa |
 |---|---|---|---|
 | Techo teórico | 8.760 | $ 93,8 M | Todo lo vacío a precio de lista. **No es plata perdida:** nadie llena todas las canchas todo el día |
-| Máximo recuperable | 1.335 | $ 14,5 M | Se recupera lo cancelado y, además, cada franja llega todas las semanas a la ocupación de sus semanas buenas |
-| Mínimo recuperable | 667 | $ 7,3 M | Solo las horas que alguien reservó, canceló y nadie volvió a tomar |
+| Extremo alto | 1.335 | $ 14,5 M | Se recupera lo cancelado y, además, cada franja llega todas las semanas a la ocupación de sus semanas buenas |
+| Extremo bajo | 667 | $ 7,3 M | Solo las horas que alguien reservó, canceló y nadie volvió a tomar |
 
 La **semana buena** de una franja es la que supera a tres de cada cuatro semanas de esa misma franja (percentil 75). Es una vara que el club ya alcanzó, no un ideal.
 
-Los dos extremos son optimistas a su manera. Del mínimo, una parte no se recupera ni avisando antes, y quien canceló pudo haber jugado otro día. El máximo supone que una semana buena se puede repetir todo el año, cuando a veces fue por el clima, la época o el azar; eso pesa más en las franjas de sábado y domingo, que tienen pocas horas.
+Por qué los dos son optimistas: del extremo bajo, una parte no se recupera ni avisando antes, y quien canceló pudo haber jugado otro día. El alto supone que una semana buena se puede repetir todo el año, cuando a veces fue por el clima, la época o el azar; eso pesa más en las franjas de sábado y domingo, que tienen pocas horas.
 
 ## Cancelaciones
 
-| Aviso | Horas canceladas | Se revendieron | Horas perdidas | Valor perdido |
-|---|---|---|---|---|
-| Menos de 24 h | 453 | 18,7 % | 368,5 | $ 4,1 M |
-| De 24 a 72 h | 330 | 36,1 % | 211 | $ 2,3 M |
-| 72 h o más | 179,5 | 51,3 % | 87,5 | $ 0,9 M |
+| Aviso | Horas canceladas | Se revendieron | Horas perdidas | Valor perdido | Si se revendieran como las del renglón siguiente |
+|---|---|---|---|---|---|
+| Menos de 24 h | 453 | 18,7 % | 368,5 | $ 4,1 M | 79 h más, $ 0,9 M |
+| De 24 a 72 h | 330 | 36,1 % | 211 | $ 2,3 M | 50 h más, $ 0,5 M |
+| 72 h o más | 179,5 | 51,3 % | 87,5 | $ 0,9 M | |
 
 No incluye lo que canceló la lluvia. Que el aviso corto se revenda menos también es un supuesto del generador; lo que el análisis agrega es cuánto pesa.
 
@@ -44,20 +44,22 @@ Un descuento también lo pagan los que ya jugaban a precio lleno. Primero hay qu
 
 Horas nuevas por semana para empatar, de lunes a viernes y con 20 % de descuento:
 
-| Franja | Si todos son clientes nuevos | Si 3 de cada 10 horas son de gente que se mudó de horario | Máximo recuperable por semana |
-|---|---|---|---|
-| Mañana | 9,8 | 15,7 | 4,5 |
-| Mediodía | 4,1 | 6,5 | 3,6 |
-| Tarde | 4,9 | 7,9 | 3,8 |
-| Noche | 16,1 | 25,8 | 5,0 |
+| Franja | Si todas son de clientes nuevos | Si 3 de cada 10 son de gente que se mudó de horario | Para llegar a la semana buena | De esas, sin contar lo cancelado |
+|---|---|---|---|---|
+| Mañana | 9,8 | 15,7 | 4,5 | 1,5 |
+| Mediodía | 4,1 | 6,5 | 3,6 | 2,2 |
+| Tarde | 4,9 | 7,9 | 3,8 | 1,7 |
+| Noche | 16,1 | 25,8 | 5,0 | 1,7 |
 
-Con 20 % ninguna franja de lunes a viernes empata ni llegando al máximo recuperable. Con 10 %, el mediodía empata con 1,8 horas (2,7 si hay mudanzas). Las demás combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
+Las dos últimas columnas son lo que falta, en promedio, para que la franja repita sus semanas buenas. Con 20 % no alcanza en ninguna: en el mediodía queda cerca del límite y en la noche, muy lejos.
+
+Con 10 %, el mediodía empata con 1,8 horas si todas son nuevas y con 2,7 si hay mudanzas. Contra las 2,2 disponibles sin contar lo cancelado, puede salir bien o mal: el margen es chico. El domingo desde las 18 también empata con 10 % (0,3 horas de 0,8), pero mueve muy poca plata. Todas las combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
 
 ## Recomendación para el dueño de este club de ejemplo
 
-1. **Empezar por las cancelaciones, no por los precios.** Pedir 24 horas de aviso y tener una lista de espera para ofrecer la hora que se libera. Más de la mitad del valor perdido por cancelar (56 %) es con menos de un día de aviso.
-2. **Si se prueba un descuento, que sea del 10 % y solo al mediodía de lunes a viernes,** durante 8 semanas. Seguir si suma más de 2,7 horas nuevas por semana respecto de lo habitual; si no, cortarlo.
-3. **No bajar el precio a la noche.** Con 20 % habría que llenar el 62 % de lo que queda vacío solo para empatar.
+1. **Empezar por las cancelaciones.** Pedir 24 horas de aviso y tener una lista de espera para ofrecer la hora que se libera. Si lo cancelado a último momento se revendiera como lo que se avisa entre 24 y 72 horas antes, serían unos $ 0,9 millones más por año, sin bajar ningún precio.
+2. **No hacer un descuento general.** A la noche, un 20 % obligaría a llenar el 62 % de lo que queda vacío solo para empatar.
+3. **Si después se quiere probar, que sea un 10 % al mediodía de lunes a viernes,** que es donde más horas vacías hay. Mirar el ingreso total del club y no solo esa franja, porque ahí se ven las mudanzas, y compararlo con las mismas semanas del año anterior. En 8 semanas saldría un indicio, no una prueba: esa franja sola ya varía varias horas de una semana a otra.
 
 ## Definiciones
 
@@ -74,6 +76,7 @@ La unidad es la **media hora de una cancha**. Con el club abierto, cada una cae 
 
 - **Hora disponible:** el club está abierto y la cancha se podía alquilar.
 - **Ocupación:** horas ocupadas sobre horas disponibles.
+- **Turno que frenó la lluvia:** no cuenta. Si empezaba antes de que lloviera, esa parte queda como «sin reserva».
 - **Torneos:** se cobran por inscripción, no por hora. No cuentan como vacíos ni como ocupados.
 - **Clases:** ocupan la cancha. Las particulares pagan una tarifa propia; las grupales se cobran por alumno, así que ese ingreso no está incluido.
 - **Ingreso:** lo que se cobra por usar la cancha en turnos del día, fijos y clases particulares.
@@ -85,7 +88,7 @@ La unidad es la **media hora de una cancha**. Con el club abierto, cada una cae 
 |---|---|---|
 | Precio por hora | $ 10.000 sin luz, $ 14.000 con luz, $ 8.000 clase particular (inventados) | `datos/tarifas.csv` |
 | Hora en que se prende la luz | De 17:30 a 20:00 según el mes | `datos/luz.csv` |
-| Club | 4 canchas; lunes a viernes de 8 a 23, sábado y domingo de 8 a 20 | `datos/canchas.csv`, `datos/horarios.csv` |
+| Club | 4 canchas; lunes a viernes de 8 a 23, sábado y domingo de 8 a 20 (el generador no admite horarios más amplios) | `datos/canchas.csv`, `datos/horarios.csv` |
 | Demanda, cancelaciones y reventa | Ver las constantes del principio | `ocupacion/generador.py` |
 | Franjas, semana buena, descuentos y mudanzas | Ver el archivo | `sql/modelo/1_supuestos.sql` |
 
@@ -106,7 +109,7 @@ El último comando rehace los datos, las tablas y los gráficos en unos segundos
 ```bash
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest
-.venv/bin/ruff check .
+.venv/bin/ruff check . && .venv/bin/ruff format --check .
 .venv/bin/sqlfluff lint sql
 ```
 
@@ -116,7 +119,7 @@ El análisis también acepta una exportación propia, con el formato de [`docs/f
 .venv/bin/python -m ocupacion --datos datos-privados --salida datos-privados/resultados
 ```
 
-Todavía no lo probé con datos reales.
+Todavía no se probó con datos reales.
 
 ## Estructura
 
