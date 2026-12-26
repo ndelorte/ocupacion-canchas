@@ -1,0 +1,13 @@
+problema,cantidad
+contado una vez: medias horas con dos turnos confirmados,27
+corregido: precio vacío o con error de tipeo,245
+descartado: cancha inexistente,2
+descartado: estado desconocido,1
+descartado: fecha ilegible,2
+descartado: fuera del horario del club,1
+descartado: fuera del período,1
+descartado: hora ilegible,1
+descartado: horario inválido,2
+descartado: renglón repetido,92
+descartado: tipo desconocido,1
+no contado: turnos confirmados en horas de lluvia,77
