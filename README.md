@@ -53,7 +53,7 @@ Horas nuevas por semana para empatar, de lunes a viernes y con 20 % de descuento
 
 Las dos últimas columnas son lo que falta, en promedio, para que la franja repita sus semanas buenas. Con 20 % no alcanza en ninguna: en el mediodía queda cerca del límite y en la noche, muy lejos.
 
-Con 10 %, el mediodía empata con 1,8 horas si todas son nuevas y con 2,7 si hay mudanzas. Contra las 2,2 disponibles sin contar lo cancelado, puede salir bien o mal: el margen es chico. El domingo desde las 18 también empata con 10 % (0,3 horas de 0,8), pero mueve muy poca plata. Todas las combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
+Con 10 %, el mediodía empata con 1,8 horas si todas son nuevas y con 2,7 si hay mudanzas. Contra las 2,2 disponibles sin contar lo cancelado, puede salir bien o mal: el margen es chico. Varias franjas del fin de semana también empatan con 10 %, pero son pocas horas y mueven poca plata. Todas las combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
 
 ## Recomendación para el dueño de este club de ejemplo
 

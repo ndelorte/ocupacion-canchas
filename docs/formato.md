@@ -8,7 +8,7 @@ Para analizar otra exportación hay que armar una carpeta con estos siete CSV (U
 
 | Columna | Contenido |
 |---|---|
-| `id` | Identificador del turno. Si se repite, queda el renglón con la cancelación más nueva |
+| `id` | Identificador del turno. Si se repite, queda el renglón con la cancelación más nueva y, sin fechas, uno que no esté confirmado |
 | `fecha` | `AAAA-MM-DD` o `DD/MM/AAAA` |
 | `cancha` | Número, solo o dentro de un texto (`2`, `Cancha 2`) |
 | `desde`, `hasta` | `HH:MM` o `HH:MM:SS`, en punto o y media, el mismo día |

@@ -60,8 +60,10 @@ class Club:
         self.horarios = {
             int(f["dia_semana"]): (a_minutos(f["abre"]), a_minutos(f["cierra"])) for f in leer(carpeta / "horarios.csv")
         }
-        if any(abre < 480 or cierra > 1380 for abre, cierra in self.horarios.values()):
-            raise ValueError("El generador solo tiene demanda definida de 8 a 23")
+        for dia, (abre, cierra) in self.horarios.items():
+            ultima = 8 + len(DEMANDA[dia - 1])
+            if abre < 480 or cierra > ultima * 60:
+                raise ValueError(f"El generador solo tiene demanda de 8 a {ultima} para el día {dia}")
         self.tarifas = {f["concepto"]: int(f["precio_hora"]) for f in leer(carpeta / "tarifas.csv")}
         self.luz = {int(f["mes"]): a_minutos(f["desde"]) for f in leer(carpeta / "luz.csv")}
 

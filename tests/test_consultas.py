@@ -113,7 +113,7 @@ def test_punto_de_equilibrio_del_descuento(club):
 
 
 def test_la_hora_nueva_se_valua_a_la_tarifa_de_lo_que_esta_vacio(club):
-    """De 17 a 18 (sin luz) está ocupado y de 18 a 20 (con luz), vacío: la noche vale $ 2.000."""
+    """Vacío de 17 a 18 (sin luz) y de 19 a 20 (con luz): la tarde vale $ 1.000 y la noche, $ 2.000."""
     consulta = club([("A", LUNES, 1, "18:00", "19:00", "dia", "confirmado", 2000)], abre="17:00")
     tarifas = {f["franja"][:5]: f["tarifa"] for f in consulta("descuento")}
     assert tarifas == {"Tarde": 1000, "Noche": 2000}
@@ -132,7 +132,7 @@ def test_semana_buena_valua_lo_que_falta_a_la_tarifa_de_lo_vacio(club):
 
 
 def test_sabado_y_domingo_van_a_su_propio_grupo(club):
-    """Una cancha de 17 a 18, de lunes a domingo. Se juega el sábado entero y media franja del viernes."""
+    """Una cancha de 17 a 18, de lunes a domingo. Se juegan la hora del viernes y la del sábado."""
     consulta = club(
         [
             ("A", "2026-01-09", 1, "17:00", "18:00", "dia", "confirmado", 1000),
