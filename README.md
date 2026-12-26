@@ -106,6 +106,8 @@ El último comando rehace los datos, las tablas y los gráficos en unos segundos
 ```bash
 .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest
+.venv/bin/ruff check .
+.venv/bin/sqlfluff lint sql
 ```
 
 El análisis también acepta una exportación propia, con el formato de [`docs/formato.md`](docs/formato.md):
@@ -119,7 +121,7 @@ Todavía no lo probé con datos reales.
 ## Estructura
 
 ```
-datos/            turnos y cierres generados; horarios, tarifas y luz escritos a mano
+datos/            turnos y cierres generados; canchas, horarios, período, tarifas y luz escritos a mano
 sql/modelo/       supuestos → limpieza → bloques de media hora → plata recuperable
 sql/consultas/    una consulta por pregunta; cada una genera un CSV en resultados/
 ocupacion/        generador, carga en DuckDB y gráficos

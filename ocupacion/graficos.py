@@ -1,4 +1,4 @@
-"""Los tres gráficos del README. Dibujan lo que calculó el SQL; no vuelven a hacer cuentas."""
+"""Los tres gráficos del README. Las cifras vienen del SQL; acá solo se trazan las rectas del descuento."""
 
 from pathlib import Path
 

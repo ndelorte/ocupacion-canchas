@@ -1,5 +1,5 @@
 -- ¿Cuánto se pierde cuando alguien cancela y nadie toma esa hora? Según el aviso con que canceló.
--- No cuenta la lluvia ni las horas que después usó un torneo.
+-- No cuenta la lluvia ni las horas que después se usaron para un torneo o mantenimiento.
 select
     case
         when horas_aviso < 24 then '1. Menos de 24 h'
