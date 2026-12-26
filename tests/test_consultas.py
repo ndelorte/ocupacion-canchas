@@ -108,6 +108,8 @@ def test_punto_de_equilibrio_del_descuento(club):
     assert filas[0.2, 0]["horas_para_empatar"] == 0.5
     assert filas[0.2, 0]["porcentaje_de_lo_vacio"] == 50
     assert filas[0.2, 0.3]["horas_para_empatar"] == 0.8
+    assert filas[0.2, 0]["resultado_semana_buena"] == -200  # 0,25 h a $ 800, menos $ 400
+    assert filas[0.2, 0.3]["resultado_semana_buena"] == -275  # 0,25 h a $ 500, menos $ 400
     assert filas[0.2, 0]["horas_max"] == 0.8  # 0,75 redondeado
     assert filas[0.2, 0]["horas_max_sin_canceladas"] in (0.2, 0.3)  # 0,25: el redondeo puede caer a cualquier lado
 

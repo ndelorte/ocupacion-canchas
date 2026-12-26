@@ -42,7 +42,7 @@ Un descuento también lo pagan los que ya jugaban a precio lleno. Primero hay qu
 
 ![Punto de equilibrio del descuento](resultados/descuento.png)
 
-Horas nuevas por semana para empatar, de lunes a viernes y con 20 % de descuento:
+El gráfico muestra la franja con más horas vacías. Horas nuevas por semana para empatar, de lunes a viernes y con 20 % de descuento:
 
 | Franja | Si todas son de clientes nuevos | Si 3 de cada 10 son de gente que se mudó de horario | Para llegar a la semana buena | De esas, sin contar lo cancelado |
 |---|---|---|---|---|
@@ -62,13 +62,13 @@ Con 10 % algunas franjas empatan, pero la ganancia es chica. Así cambiaría el 
 | Domingo, mediodía | +$ 3.300 | +$ 1.000 |
 | Lunes a viernes, mediodía | +$ 3.200 | −$ 3.300 |
 
-En las demás, el resultado va de casi nada a una pérdida. Todas las combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
+En las demás, el resultado va de +$ 1.300 a una pérdida. Todas las combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
 
 ## Recomendación para el dueño de este club de ejemplo
 
 1. **Empezar por las cancelaciones.** Pedir 24 horas de aviso y tener una lista de espera para ofrecer la hora que se libera. Si lo cancelado a último momento se revendiera como lo que se avisa entre 24 y 72 horas antes, serían unos $ 0,9 millones más por año, sin bajar ningún precio.
 2. **No hacer un descuento general.** A la noche, un 20 % obligaría a llenar el 62 % de lo que queda vacío solo para empatar.
-3. **Si igual se quiere probar uno, que sea del 10 % y el domingo desde las 18.** Es la franja más vacía y la de mejor resultado, y como casi nadie paga hoy en ese horario, si sale mal se pierde poco: hasta unos $ 2.500 por semana si nadie se muda desde otro horario. El mediodía de lunes a viernes tiene más lugar para crecer, pero su margen depende de que no haya mudanzas.
+3. **Si igual se quiere probar uno, que sea del 10 % y el domingo desde las 18.** Es la franja más vacía y, en estos datos, la de mejor resultado; y como hoy entra poca plata en ese horario, si sale mal se pierde poco: hasta unos $ 2.500 por semana si nadie se muda desde otro horario. El mediodía de lunes a viernes tiene más lugar para crecer, pero su margen depende de que no haya mudanzas.
 4. **Medirlo con el ingreso total del club,** no solo con el de esa franja, porque ahí se ven las mudanzas, y contra las mismas semanas del año anterior. En 8 semanas saldría un indicio, no una prueba: son pocas horas y varían mucho de una semana a otra.
 
 ## Definiciones
