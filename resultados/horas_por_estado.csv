@@ -1,0 +1,7 @@
+estado,disponible,horas,porcentaje_del_total,ingreso,valor_de_lista_vacio
+ocupado,True,10127.0,49.2,109225000,0
+sin reserva,True,8093.0,39.3,0,86448000
+cancelado sin reventa,True,667.0,3.2,0,7336000
+lluvia,False,1126.0,5.5,0,0
+torneo,False,531.0,2.6,0,0
+mantenimiento,False,48.0,0.2,0,0

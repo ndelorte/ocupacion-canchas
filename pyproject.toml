@@ -1,0 +1,16 @@
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.sqlfluff.core]
+dialect = "duckdb"
+max_line_length = 120
+# AM04: «g.*» suma las columnas de la grilla a propósito.
+exclude_rules = "AM04"
