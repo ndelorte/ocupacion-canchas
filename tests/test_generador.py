@@ -57,3 +57,11 @@ def test_las_tablas_cierran_entre_si(carpetas):
 
 def test_los_datos_no_tienen_nombres():
     assert not {"titular", "cliente", "nombre", "telefono"} & set(leer(DATOS / "turnos.csv")[0])
+
+
+def test_el_generador_avisa_si_no_tiene_demanda_para_un_horario(tmp_path):
+    shutil.copytree(DATOS, tmp_path, dirs_exist_ok=True)
+    horarios = tmp_path / "horarios.csv"
+    horarios.write_text(horarios.read_text().replace("6,08:00,20:00", "6,08:00,23:00"))
+    with pytest.raises(ValueError, match="de 8 a 20 para el día 6"):
+        generar(tmp_path)

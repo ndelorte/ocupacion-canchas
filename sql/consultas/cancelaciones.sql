@@ -33,7 +33,8 @@ select
     horas_perdidas,
     round(100 * reventa, 1) as porcentaje_revendido,
     round(valor_perdido)::bigint as valor_perdido,
-    -- ¿Y si avisaran antes y se revendiera como en el tramo siguiente?
+    -- ¿Y si avisaran antes y se revendiera como en el tramo siguiente? Con pocos casos puede dar
+    -- negativo: ahí los datos no muestran que avisar antes ayude.
     round((reventa_siguiente - reventa) * horas_canceladas, 1) as horas_si_avisan_antes,
     round(
         (reventa_siguiente - reventa) * horas_canceladas * valor_perdido / nullif(horas_perdidas, 0)

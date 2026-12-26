@@ -48,12 +48,12 @@ def test_un_dia_sin_horario_esta_cerrado(club):
 
 def test_dos_turnos_en_la_misma_cancha_se_cuentan_una_vez(club):
     consulta = club([
-        ("A", LUNES, 1, "17:00", "18:00", "fijo", "confirmado", 1000),
+        ("A", LUNES, 1, "17:00", "18:00", "fijo", "confirmado", 900),
         ("B", LUNES, 1, "17:30", "18:30", "dia", "confirmado", 1500),
     ])  # fmt: skip
     resumen = consulta("resumen")[0]
-    # A completo (1.000) y la media hora con luz de B que no pisa a nadie (1.000).
-    assert resumen["ingreso"] == 2000
+    # A completo (900, el precio que se cargó) y la media hora con luz de B que no pisa a nadie (1.000).
+    assert resumen["ingreso"] == 1900
     assert resumen["ocupacion"] == 50  # 1,5 de 3 horas
     assert problemas(consulta) == {"contado una vez: medias horas con dos turnos confirmados": 1}
 
@@ -123,7 +123,11 @@ def test_horas_con_segundos(club):
         ({"cierra": "24:00"}, "horarios.csv"),
         ({"cierra": "00:00"}, "horarios.csv"),
         ({"cierres": [(LUNES, "", "tarde", "20:00", "lluvia")]}, "cierres.csv"),
+        ({"cierres": [(LUNES, "", "19:00", "18:00", "lluvia")]}, "cierres.csv"),
         ({"meses_con_luz": range(2, 13)}, "luz.csv.*mes 1"),
+        ({"meses_con_luz": [*range(1, 13), 1]}, "luz.csv: renglón repetido"),
+        ({"dias": (1, 1)}, "horarios.csv: renglón repetido"),
+        ({"canchas": (1, 1)}, "canchas.csv: renglón repetido"),
     ],
 )
 def test_un_error_en_los_datos_del_club_corta_con_un_mensaje(club, cambio, mensaje):
@@ -135,3 +139,9 @@ def test_ningun_renglon_desaparece(club, tmp_path):
     club([("A", LUNES, 1, "17:00", "18:00", "dia", "confirmado", 1000), ("B", "??", 1, "x", "y", "z", "w")])
     con = preparar(tmp_path)
     assert con.execute("select count(*) from turnos_revisados").fetchone()[0] == 2
+
+
+def test_una_clase_grupal_sin_precio_ocupa_pero_no_suma_ingreso(club):
+    consulta = club([("A", LUNES, 1, "17:00", "18:00", "clase_grupal", "confirmado", "")])
+    assert consulta("resumen")[0]["ingreso"] == 0
+    assert consulta("resumen")[0]["ocupacion"] == 33.3

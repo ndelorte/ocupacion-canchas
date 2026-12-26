@@ -112,11 +112,36 @@ def test_punto_de_equilibrio_del_descuento(club):
     assert filas[0.2, 0]["horas_max_sin_canceladas"] in (0.2, 0.3)  # 0,25: el redondeo puede caer a cualquier lado
 
 
-def test_la_hora_nueva_se_valua_a_la_tarifa_de_lo_que_esta_vacio(club):
-    """Vacío de 17 a 18 (sin luz) y de 19 a 20 (con luz): la tarde vale $ 1.000 y la noche, $ 2.000."""
-    consulta = club([("A", LUNES, 1, "18:00", "19:00", "dia", "confirmado", 2000)], abre="17:00")
-    tarifas = {f["franja"][:5]: f["tarifa"] for f in consulta("descuento")}
-    assert tarifas == {"Tarde": 1000, "Noche": 2000}
+def test_lo_que_falta_se_valua_a_la_tarifa_de_lo_vacio_y_no_de_toda_la_franja(club):
+    """Dos lunes de 18 a 20 con luz desde las 19: la noche tiene una hora de $ 1.000 y otra de $ 2.000.
+
+    Solo se juega el segundo lunes, la hora barata: percentil 75 de 0 y 1 h = 0,75 h, que le faltan al primero.
+    Vacío: la primera semana, las dos horas ($ 1.500 en promedio); la segunda, la cara. Entre las tres, $ 1.667.
+    """
+    consulta = club(
+        [("A", "2026-01-12", 1, "18:00", "19:00", "dia", "confirmado", 1000)],
+        abre="18:00", cierra="20:00", hasta="2026-01-18", luz="19:00",
+    )  # fmt: skip
+    (franja,) = consulta("valor_por_franja")
+    assert (franja["valor_techo"], franja["valor_max"]) == (5000, 1125)  # 0,75 h a $ 1.500
+    fila = next(f for f in consulta("descuento") if float(f["descuento"]) == 0.2 and f["mudados"] == 0)
+    assert fila["tarifa"] == 1667
+    # 0,375 h por semana a $ 1.667 con 20 % menos ($ 500), menos el 20 % de los $ 500 que ya entraban ($ 100).
+    assert fila["resultado_semana_buena"] == 400
+
+
+def test_lo_ocupado_no_cambia_el_valor_de_lo_que_falta(club):
+    """Mismo club: la hora cara se juega las dos semanas y la barata, solo la segunda."""
+    consulta = club(
+        [
+            ("A", "2026-01-05", 1, "19:00", "20:00", "dia", "confirmado", 2000),
+            ("B", "2026-01-12", 1, "18:00", "20:00", "dia", "confirmado", 3000),
+        ],
+        abre="18:00", cierra="20:00", hasta="2026-01-18", luz="19:00",
+    )  # fmt: skip
+    (franja,) = consulta("valor_por_franja")
+    # Ocupación 50 y 100 %: percentil 75 = 87,5 %, o sea 1,75 h. Falta 0,75 h y lo vacío es la hora de $ 1.000.
+    assert franja["valor_max"] == 750
 
 
 def test_semana_buena_valua_lo_que_falta_a_la_tarifa_de_lo_vacio(club):
@@ -158,7 +183,7 @@ def test_las_clases_no_reciben_el_descuento(club):
 
 
 def test_cancelaciones_segun_el_aviso(club):
-    """Una cancha de 9 a 17: cada turno ocupa una hora sin luz ($ 1.000)."""
+    """Una cancha de 8 a 17: cada turno ocupa una hora sin luz ($ 1.000)."""
 
     def cancelado(id_, hora, cuando, motivo="cliente"):
         return (id_, LUNES, 1, f"{hora:02d}:00", f"{hora + 1:02d}:00", "dia", "cancelado", 1000, cuando, motivo)
@@ -169,26 +194,29 @@ def test_cancelaciones_segun_el_aviso(club):
     consulta = club(
         [
             cancelado("A", 9, "2026-01-04 10:00"),  # 23 h antes: menos de 24
+            cancelado("K", 8, "2026-01-05 07:00"),
+            tomado("L", 8),  # se revendió con 1 h de aviso
             cancelado("B", 10, "2026-01-04 10:00"),  # 24 h justas: tramo siguiente
             tomado("C", 10),  # y se revendió
             cancelado("D", 11, "2025-12-30 11:00"),  # se canceló 6 días antes...
             cancelado("E", 11, "2026-01-05 10:00"),  # ...se volvió a tomar y se canceló 1 h antes: vale la última
             cancelado("F", 12, "2026-01-02 12:00"),  # 72 h justas
+            cancelado("M", 16, "2026-01-05 10:00"),
             cancelado("G", 13, "", ""),  # sin fecha ni motivo: igual cuenta
             cancelado("H", 14, "2026-01-05 13:00", "Lluvia"),  # no es una decisión del cliente
             cancelado("I", 15, "2026-01-05 10:00"),
             tomado("J", 15, "torneo"),  # la hora la usó un torneo: no se perdió
         ],
-        abre="09:00", cierra="17:00",
+        abre="08:00", cierra="17:00",
     )  # fmt: skip
     filas = [
         (f["aviso"][:1], f["horas_canceladas"], f["horas_revendidas"], f["porcentaje_revendido"], f["valor_perdido"])
         for f in consulta("cancelaciones")
     ]
-    assert filas == [("1", 2, 0, 0, 2000), ("2", 1, 1, 100, 0), ("3", 1, 0, 0, 1000), ("4", 1, 0, 0, 1000)]
-    # Si las 2 h del primer tramo se revendieran como las del segundo (100 %), se recuperan 2 h.
+    assert filas == [("1", 4, 1, 25, 3000), ("2", 1, 1, 100, 0), ("3", 1, 0, 0, 1000), ("4", 1, 0, 0, 1000)]
+    # Si las 4 h del primer tramo se revendieran como las del segundo (100 % en vez de 25 %): 3 h más.
     primero, segundo, tercero, sin_fecha = consulta("cancelaciones")
-    assert (primero["horas_si_avisan_antes"], primero["valor_si_avisan_antes"]) == (2, 2000)
+    assert (primero["horas_si_avisan_antes"], primero["valor_si_avisan_antes"]) == (3, 3000)
     assert tercero["horas_si_avisan_antes"] is None and sin_fecha["horas_si_avisan_antes"] is None
 
 

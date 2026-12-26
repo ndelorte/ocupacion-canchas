@@ -44,7 +44,7 @@ def main() -> None:
     if filas[0]["ingreso_semanal"] and filas[0]["horas_vacias"]:
         equilibrio(filas, salida / "descuento.png", f"{nota} Supone que nadie se muda desde otro horario.")
     else:
-        print("Sin gráfico de descuento: la franja con más horas vacías no tiene turnos que paguen")
+        print("Sin gráfico de descuento: no hay horas vacías o la franja no tiene turnos que paguen")
 
     r = tablas["resumen"][0]
     print(f"Ocupación: {coma(r['ocupacion'])} % de {r['horas_disponibles']:.0f} horas disponibles")

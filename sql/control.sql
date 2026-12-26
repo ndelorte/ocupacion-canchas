@@ -21,4 +21,25 @@ union all
 
 select 'tarifas.csv: falta sin_luz, con_luz o clase_particular' as problema
 from tarifas
-where sin_luz is null or con_luz is null or clase_particular is null;
+where sin_luz is null or con_luz is null or clase_particular is null
+
+union all
+
+select 'horarios.csv: renglón repetido, día ' || dia_semana as problema
+from horarios
+group by dia_semana
+having count(*) > 1
+
+union all
+
+select 'luz.csv: renglón repetido, mes ' || mes as problema
+from luz
+group by mes
+having count(*) > 1
+
+union all
+
+select 'canchas.csv: renglón repetido, cancha ' || cancha as problema
+from canchas
+group by cancha
+having count(*) > 1;

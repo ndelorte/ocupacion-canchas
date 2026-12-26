@@ -51,15 +51,25 @@ Horas nuevas por semana para empatar, de lunes a viernes y con 20 % de descuento
 | Tarde | 4,9 | 7,9 | 3,8 | 1,7 |
 | Noche | 16,1 | 25,8 | 5,0 | 1,7 |
 
-Las dos últimas columnas son lo que falta, en promedio, para que la franja repita sus semanas buenas. Con 20 % no alcanza en ninguna: en el mediodía queda cerca del límite y en la noche, muy lejos.
+Las dos últimas columnas son lo que falta, en promedio, para que la franja repita sus semanas buenas. Con 20 % no alcanza en ninguna, ni siquiera contando lo cancelado.
 
-Con 10 %, el mediodía empata con 1,8 horas si todas son nuevas y con 2,7 si hay mudanzas. Contra las 2,2 disponibles sin contar lo cancelado, puede salir bien o mal: el margen es chico. Varias franjas del fin de semana también empatan con 10 %, pero son pocas horas y mueven poca plata. Todas las combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
+Con 10 % algunas franjas empatan, pero la ganancia es chica. Así cambiaría el ingreso semanal si el descuento trajera justo lo que falta para la semana buena, sin contar lo cancelado:
+
+| Franja | Si todas son de clientes nuevos | Si 3 de cada 10 se mudaron de horario |
+|---|---|---|
+| Domingo, desde las 18 | +$ 6.500 | +$ 3.500 |
+| Sábado, tarde | +$ 4.000 | +$ 1.200 |
+| Domingo, mediodía | +$ 3.300 | +$ 1.000 |
+| Lunes a viernes, mediodía | +$ 3.200 | −$ 3.300 |
+
+En las demás, el resultado va de casi nada a una pérdida. Todas las combinaciones están en [`resultados/descuento.csv`](resultados/descuento.csv).
 
 ## Recomendación para el dueño de este club de ejemplo
 
 1. **Empezar por las cancelaciones.** Pedir 24 horas de aviso y tener una lista de espera para ofrecer la hora que se libera. Si lo cancelado a último momento se revendiera como lo que se avisa entre 24 y 72 horas antes, serían unos $ 0,9 millones más por año, sin bajar ningún precio.
 2. **No hacer un descuento general.** A la noche, un 20 % obligaría a llenar el 62 % de lo que queda vacío solo para empatar.
-3. **Si después se quiere probar, que sea un 10 % al mediodía de lunes a viernes,** que es donde más horas vacías hay. Mirar el ingreso total del club y no solo esa franja, porque ahí se ven las mudanzas, y compararlo con las mismas semanas del año anterior. En 8 semanas saldría un indicio, no una prueba: esa franja sola ya varía varias horas de una semana a otra.
+3. **Si igual se quiere probar uno, que sea del 10 % y el domingo desde las 18.** Es la franja más vacía y la de mejor resultado, y como casi nadie paga hoy en ese horario, si sale mal se pierde poco: hasta unos $ 2.500 por semana si nadie se muda desde otro horario. El mediodía de lunes a viernes tiene más lugar para crecer, pero su margen depende de que no haya mudanzas.
+4. **Medirlo con el ingreso total del club,** no solo con el de esa franja, porque ahí se ven las mudanzas, y contra las mismas semanas del año anterior. En 8 semanas saldría un indicio, no una prueba: son pocas horas y varían mucho de una semana a otra.
 
 ## Definiciones
 

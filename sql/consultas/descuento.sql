@@ -41,7 +41,12 @@ select
         -- Si 1 − descuento − mudados no es positivo, cada hora nueva resta: nunca empata.
         / (f.tarifa * nullif(greatest(1 - d.descuento - m.mudados, 0), 0)), 1
     ) as horas_para_empatar,
-    round(100 * horas_para_empatar / nullif(f.horas_vacias, 0), 1) as porcentaje_de_lo_vacio
+    round(100 * horas_para_empatar / nullif(f.horas_vacias, 0), 1) as porcentaje_de_lo_vacio,
+    -- Cuánto cambia el ingreso semanal si el descuento trae justo lo que falta para la semana buena.
+    round(
+        a.horas_max_sin_canceladas * f.tarifa * (1 - d.descuento - m.mudados)
+        - d.descuento * f.ingreso_semanal
+    )::bigint as resultado_semana_buena
 from franja as f
 inner join alcanzable as a on f.dia = a.dia and f.franja = a.franja
 cross join descuentos as d

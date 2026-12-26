@@ -22,7 +22,7 @@ def club(tmp_path):
 
     def armar(
         turnos, cierres=(), canchas=(1,), abre="17:00", cierra="20:00", desde="2026-01-05", hasta="2026-01-05",
-        dias=(1,), meses_con_luz=range(1, 13),
+        dias=(1,), meses_con_luz=range(1, 13), luz="18:00",
     ):  # fmt: skip
         # El 5/1/2026 es lunes. Salvo que se pida otra cosa, solo abre los lunes.
         escribir("turnos", TURNO, [list(t) + [""] * (len(TURNO) - len(t)) for t in turnos])
@@ -30,7 +30,7 @@ def club(tmp_path):
         escribir("canchas", ["numero"], [[c] for c in canchas])
         escribir("horarios", ["dia_semana", "abre", "cierra"], [(d, abre, cierra) for d in dias])
         escribir("tarifas", ["concepto", "precio_hora"], TARIFAS)
-        escribir("luz", ["mes", "desde"], [(m, "18:00") for m in meses_con_luz])
+        escribir("luz", ["mes", "desde"], [(m, luz) for m in meses_con_luz])
         escribir("periodo", ["desde", "hasta"], [(desde, hasta)])
         con = preparar(tmp_path)
         return lambda nombre: consultar(con, nombre)
